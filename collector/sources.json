@@ -1,0 +1,89 @@
+[
+  {
+    "id": "ms-learn-whats-new",
+    "name": "Microsoft Learn What's New",
+    "type": "ms-learn-whats-new",
+    "url": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new",
+    "defaultCategory": "feature",
+    "enabled": true
+  },
+  {
+    "id": "ms-learn-versioning",
+    "name": "Microsoft Learn Released Versions",
+    "type": "ms-learn-versioning",
+    "url": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication/versioning",
+    "defaultCategory": "feature",
+    "enabled": true
+  },
+  {
+    "id": "ms-copilot-studio-blog",
+    "name": "Microsoft Copilot Studio Blog",
+    "type": "rss",
+    "url": "https://techcommunity.microsoft.com/t5/s/gxcuf89792/plugins/custom/microsoft/o365/custom-blog-rss?board=CopilotStudioBlog",
+    "defaultCategory": "feature",
+    "enabled": true
+  },
+  {
+    "id": "zenn-copilot-studio",
+    "name": "Zenn (Copilot Studio)",
+    "type": "rss",
+    "url": "https://zenn.dev/topics/copilotstudio/feed",
+    "defaultCategory": "usecase",
+    "enabled": true
+  },
+  {
+    "id": "qiita-copilot-studio",
+    "name": "Qiita (Copilot Studio)",
+    "type": "rss",
+    "url": "https://qiita.com/tags/copilotstudio/feed.atom",
+    "defaultCategory": "usecase",
+    "enabled": true
+  },
+  {
+    "id": "note-copilot-studio",
+    "name": "note (Copilot Studio)",
+    "type": "rss",
+    "url": "https://news.google.com/rss/search?q=site:note.com+%22Copilot+Studio%22&hl=ja&gl=JP&ceid=JP:ja",
+    "defaultCategory": "usecase",
+    "enabled": true
+  },
+  {
+    "id": "connpass-explore",
+    "name": "connpass 勉強会",
+    "type": "connpass-atom",
+    "url": "https://connpass.com/explore/ja.atom",
+    "defaultCategory": "event",
+    "keywords": [
+      "Copilot Studio",
+      "CopilotStudio",
+      "Microsoft Copilot",
+      "Power Platform"
+    ],
+    "enabled": true
+  },
+  {
+    "id": "connpass-jppug",
+    "name": "Japan Power Platform User Group",
+    "type": "connpass-atom",
+    "url": "https://jppug.connpass.com/ja.atom",
+    "defaultCategory": "event",
+    "keywords": ["Copilot", "エージェント", "Agent"],
+    "enabled": true
+  },
+  {
+    "id": "google-news-ja",
+    "name": "Google News (日本語)",
+    "type": "rss",
+    "url": "https://news.google.com/rss/search?q=%22Copilot+Studio%22&hl=ja&gl=JP&ceid=JP:ja",
+    "defaultCategory": "news",
+    "enabled": true
+  },
+  {
+    "id": "google-news-en",
+    "name": "Google News (Global)",
+    "type": "rss",
+    "url": "https://news.google.com/rss/search?q=%22Microsoft+Copilot+Studio%22&hl=en-US&gl=US&ceid=US:en",
+    "defaultCategory": "news",
+    "enabled": true
+  }
+]
