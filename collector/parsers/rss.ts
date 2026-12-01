@@ -9,9 +9,13 @@ const parser = new XMLParser({
   trimValues: true,
 });
 
-function asArray<T>(val: T | T[] | undefined | null): T[] {
+function asRecordArray(val: unknown): Record<string, unknown>[] {
   if (!val) return [];
-  return Array.isArray(val) ? val : [val];
+  const arr = Array.isArray(val) ? val : [val];
+  return arr.filter(
+    (item): item is Record<string, unknown> =>
+      Boolean(item) && typeof item === "object",
+  );
 }
 
 function extractText(val: unknown): string {
@@ -62,17 +66,15 @@ function parseConnpassEventInfo(plainText: string): EventInfo | null {
 }
 
 function extractAtomLink(linkField: unknown): string {
-  const links = asArray(linkField as Record<string, unknown>);
+  if (typeof linkField === "string") return linkField;
+  const links = asRecordArray(linkField);
   for (const link of links) {
-    if (typeof link === "string") return link;
-    if (link && typeof link === "object") {
-      const rel = String(link["@_rel"] ?? "alternate");
-      const href = String(link["@_href"] ?? "");
-      if (href && rel === "alternate") return href;
-    }
+    const rel = String(link["@_rel"] ?? "alternate");
+    const href = String(link["@_href"] ?? "");
+    if (href && rel === "alternate") return href;
   }
   const first = links[0];
-  if (first && typeof first === "object" && "@_href" in first) {
+  if (first && "@_href" in first) {
     return String(first["@_href"]);
   }
   return "";
@@ -103,7 +105,7 @@ export function parseRssOrAtom(xml: string, source: SourceConfig): RawItem[] {
   const atomFeed = parsed.feed as Record<string, unknown> | undefined;
 
   if (rssChannel) {
-    const entries = asArray(rssChannel.item as Record<string, unknown>);
+    const entries = asRecordArray(rssChannel.item);
     for (const entry of entries) {
       const title = stripHtml(extractText(entry.title));
       const url = extractText(entry.link).trim();
@@ -134,7 +136,7 @@ export function parseRssOrAtom(xml: string, source: SourceConfig): RawItem[] {
       });
     }
   } else if (atomFeed) {
-    const entries = asArray(atomFeed.entry as Record<string, unknown>);
+    const entries = asRecordArray(atomFeed.entry);
     for (const entry of entries) {
       const title = stripHtml(extractText(entry.title));
       const url = extractAtomLink(entry.link).trim();

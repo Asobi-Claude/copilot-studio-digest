@@ -12,10 +12,18 @@ function toStringArray(value: unknown): string[] {
   );
 }
 
+interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function getDefaultStorage(): StorageLike | undefined {
+  const g = globalThis as { localStorage?: StorageLike };
+  return g.localStorage;
+}
+
 export function loadUserState(
-  storage: Pick<Storage, "getItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined,
+  storage: Pick<StorageLike, "getItem"> | undefined = getDefaultStorage(),
 ): UserLocalState {
   if (!storage) return { readIds: [], bookmarkedIds: [] };
   try {
@@ -36,9 +44,7 @@ export function loadUserState(
 
 export function saveUserState(
   state: UserLocalState,
-  storage: Pick<Storage, "setItem"> | undefined = typeof window !== "undefined"
-    ? window.localStorage
-    : undefined,
+  storage: Pick<StorageLike, "setItem"> | undefined = getDefaultStorage(),
 ): void {
   if (!storage) return;
   try {
