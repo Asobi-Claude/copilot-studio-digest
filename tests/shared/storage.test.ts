@@ -38,4 +38,29 @@ describe("user local storage", () => {
     expect(parseImportedBookmarksJson("not-json")).toBeNull();
     expect(parseImportedBookmarksJson(JSON.stringify({ wrong: true }))).toBeNull();
   });
+
+  it("recovers safely when globalThis.localStorage getter throws SecurityError", () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "localStorage",
+    );
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("SecurityError");
+      },
+    });
+    try {
+      expect(loadUserState()).toEqual({ readIds: [], bookmarkedIds: [] });
+      expect(() =>
+        saveUserState({ readIds: ["a"], bookmarkedIds: [] }),
+      ).not.toThrow();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(globalThis, "localStorage", originalDescriptor);
+      } else {
+        delete (globalThis as { localStorage?: unknown }).localStorage;
+      }
+    }
+  });
 });

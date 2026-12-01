@@ -32,10 +32,32 @@ function parseMonthHeading(text: string): string | null {
 function resolveLearnUrl(href: string | undefined, baseUrl: string): string {
   if (!href) return baseUrl;
   try {
-    return new URL(href, baseUrl).toString();
+    const resolved = new URL(href, baseUrl);
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+      return baseUrl;
+    }
+    return resolved.toString();
   } catch {
     return baseUrl;
   }
+}
+
+function parseTableDate(raw: string): string {
+  const match = raw.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (!match) return new Date().toISOString();
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day, 0, 0, 0));
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return new Date().toISOString();
+  }
+  return date.toISOString();
 }
 
 export function parseMsLearnWhatsNew(
@@ -48,19 +70,24 @@ export function parseMsLearnWhatsNew(
   const fallbackDate = new Date().toISOString();
   let currentDate = fallbackDate;
   let monthSectionsSeen = 0;
+  let inMonthSection = false;
 
-  root.find("h2, h3, ul, ol").each((_, el) => {
+  root.find("h2, ul, ol").each((_, el) => {
     const tag = el.tagName?.toLowerCase();
     if (tag === "h2") {
       const parsed = parseMonthHeading($(el).text());
       if (parsed) {
         currentDate = parsed;
         monthSectionsSeen += 1;
+        inMonthSection = true;
+      } else {
+        inMonthSection = false;
       }
       return;
     }
 
-    if (monthSectionsSeen > 4) return;
+    if (!inMonthSection || monthSectionsSeen > 4) return;
+    if ($(el).closest("nav, .metadata").length > 0) return;
 
     if (tag === "ul" || tag === "ol") {
       $(el)
@@ -72,6 +99,8 @@ export function parseMsLearnWhatsNew(
           const linkText = firstLink.text().replace(/\s+/g, " ").trim();
           const url = resolveLearnUrl(firstLink.attr("href"), source.url);
           const title = linkText || text.slice(0, 100);
+          const needsUniqueKey =
+            url === source.url || url.includes("#");
 
           items.push({
             title,
@@ -81,6 +110,9 @@ export function parseMsLearnWhatsNew(
             defaultCategory: source.defaultCategory,
             publishedAt: currentDate,
             contentSnippet: text.slice(0, 600),
+            uniqueKey: needsUniqueKey
+              ? `${source.id}|${currentDate}|${title.toLowerCase()}`
+              : undefined,
           });
         });
     }
@@ -106,15 +138,15 @@ export function parseMsLearnVersioning(
     if (cells.length < 2) return;
 
     const dateCell = cells.find((c) => /\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(c));
-    const parsedDate = dateCell
-      ? new Date(dateCell.replace(/\//g, "-")).toISOString()
+    const publishedAt = dateCell
+      ? parseTableDate(dateCell)
       : new Date().toISOString();
     const versionCell = cells[1] || cells[0];
     const notes = cells.slice(2).join(" / ") || cells.join(" - ");
     const firstLink = $(tr).find("a[href]").first();
     const url = firstLink.length
       ? resolveLearnUrl(firstLink.attr("href"), source.url)
-      : `${source.url}#${encodeURIComponent(versionCell)}`;
+      : source.url;
 
     items.push({
       title: `Copilot Studio Release ${versionCell}`,
@@ -122,10 +154,9 @@ export function parseMsLearnVersioning(
       sourceId: source.id,
       sourceName: source.name,
       defaultCategory: source.defaultCategory,
-      publishedAt: Number.isNaN(Date.parse(parsedDate))
-        ? new Date().toISOString()
-        : parsedDate,
+      publishedAt,
       contentSnippet: notes.slice(0, 600),
+      uniqueKey: `${source.id}|${versionCell}`,
     });
   });
 

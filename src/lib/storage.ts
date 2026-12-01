@@ -18,8 +18,12 @@ interface StorageLike {
 }
 
 function getDefaultStorage(): StorageLike | undefined {
-  const g = globalThis as { localStorage?: StorageLike };
-  return g.localStorage;
+  try {
+    const g = globalThis as { localStorage?: StorageLike };
+    return g.localStorage;
+  } catch {
+    return undefined;
+  }
 }
 
 export function loadUserState(

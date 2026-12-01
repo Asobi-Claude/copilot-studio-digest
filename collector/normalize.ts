@@ -52,7 +52,7 @@ export function deduplicateRawItems(items: RawItem[]): RawItem[] {
 
   for (const item of items) {
     const normalized = normalizeUrl(item.url);
-    const id = computeItemId(normalized);
+    const id = computeItemId(item.uniqueKey ?? normalized);
     if (seen.has(id)) continue;
     seen.add(id);
     result.push({ ...item, url: normalized });

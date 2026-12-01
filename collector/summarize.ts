@@ -79,7 +79,7 @@ function buildPrompt(item: RawItem): string {
   ].join("\n");
 }
 
-function createDefaultGeminiCaller(apiKey: string): GeminiCaller {
+export function createDefaultGeminiCaller(apiKey: string): GeminiCaller {
   const ai = new GoogleGenAI({ apiKey });
   return async (prompt: string) => {
     const response = await ai.models.generateContent({

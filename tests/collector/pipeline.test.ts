@@ -118,4 +118,79 @@ describe("runCollector pipeline", () => {
     const written = JSON.parse(readFileSync(outputPath, "utf-8")) as FeedData;
     expect(written.items).toHaveLength(2);
   });
+
+  it("preserves distinct ms-learn-versioning rows across deduplication and prioritizes newest items for AI summary", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cs-digest-ver-"));
+    const sourcesPath = join(dir, "sources.json");
+    const outputPath = join(dir, "feed.json");
+
+    writeFileSync(
+      sourcesPath,
+      JSON.stringify([
+        {
+          id: "ms-learn-versioning",
+          name: "MS Learn Versioning",
+          type: "ms-learn-versioning",
+          url: "https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication/versioning",
+          defaultCategory: "feature",
+          enabled: true,
+        },
+        {
+          id: "zenn",
+          name: "Zenn",
+          type: "rss",
+          url: "https://zenn.dev/topics/copilotstudio/feed",
+          defaultCategory: "usecase",
+          enabled: true,
+        },
+      ]),
+    );
+
+    const versioningHtml = `
+      <main><table><tbody>
+        <tr><td>2026-10-01</td><td>2026.10.1</td><td>Older release notes with enough text to avoid lead fetch over network during unit tests.</td></tr>
+        <tr><td>2026-10-15</td><td>2026.10.2</td><td>Second release notes with enough text to avoid lead fetch over network during unit tests.</td></tr>
+      </tbody></table></main>
+    `;
+    const zennRss = `<?xml version="1.0"?><rss version="2.0"><channel>
+      <item>
+        <title>Newest Zenn Agent</title>
+        <link>https://zenn.dev/u/articles/newest</link>
+        <pubDate>Tue, 01 Dec 2026 09:00:00 GMT</pubDate>
+        <description>Newest article built with Copilot Studio and SharePoint to automate helpdesk responses cleanly in production.</description>
+      </item>
+    </channel></rss>`;
+
+    const fakeFetcher: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("versioning")) return new Response(versioningHtml, { status: 200 });
+      return new Response(zennRss, { status: 200 });
+    };
+
+    const summarizedTitles: string[] = [];
+    const fakeCaller = async (prompt: string) => {
+      const match = prompt.match(/元タイトル:\s*(.+)/);
+      if (match) summarizedTitles.push(match[1].trim());
+      return JSON.stringify({
+        titleJa: match ? match[1].trim() : "要約",
+        category: "feature",
+        highlightLabel: "何ができるようになったか",
+        summaryBullets: ["要約テスト"],
+        tags: ["test"],
+        event: null,
+      });
+    };
+
+    const result = await runCollector({
+      sourcesPath,
+      outputPath,
+      apiKey: "test-key",
+      fetcher: fakeFetcher,
+      caller: fakeCaller,
+      now: new Date("2026-12-01T12:00:00Z"),
+    });
+
+    expect(result.items).toHaveLength(3);
+    expect(summarizedTitles[0]).toBe("Newest Zenn Agent");
+  });
 });

@@ -25,4 +25,5 @@ export interface RawItem {
   publishedAt: string;
   contentSnippet: string;
   event?: EventInfo | null;
+  uniqueKey?: string;
 }

@@ -96,6 +96,15 @@ function safeIsoDate(raw: string): string {
   return new Date(ms).toISOString();
 }
 
+function isHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function parseRssOrAtom(xml: string, source: SourceConfig): RawItem[] {
   const parsed = parser.parse(xml) as Record<string, unknown>;
   const results: RawItem[] = [];
@@ -118,7 +127,7 @@ export function parseRssOrAtom(xml: string, source: SourceConfig): RawItem[] {
         extractText(entry.pubDate) || extractText(entry["dc:date"]),
       );
 
-      if (!title || !url) continue;
+      if (!title || !url || !isHttpUrl(url)) continue;
       if (!matchesKeywords(title, snippet, source.keywords)) continue;
 
       results.push({
@@ -147,7 +156,7 @@ export function parseRssOrAtom(xml: string, source: SourceConfig): RawItem[] {
         extractText(entry.published) || extractText(entry.updated),
       );
 
-      if (!title || !url) continue;
+      if (!title || !url || !isHttpUrl(url)) continue;
       if (!matchesKeywords(title, snippet, source.keywords)) continue;
 
       results.push({

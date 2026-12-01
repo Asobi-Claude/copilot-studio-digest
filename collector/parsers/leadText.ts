@@ -6,12 +6,18 @@ const PRIVATE_IP_PATTERNS = [
   /^192\.168\./,
   /^169\.254\./,
   /^172\.(1[6-9]|2\d|3[01])\./,
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
   /^0\./,
+  /^::$/,
   /^::1$/,
+  /^::ffff:/i,
   /^fc/i,
   /^fd/i,
   /^fe80/i,
 ];
+
+const MAX_REDIRECTS = 5;
+const MAX_BODY_BYTES = 512 * 1024;
 
 export function isSafePublicUrl(rawUrl: string): boolean {
   try {
@@ -20,7 +26,13 @@ export function isSafePublicUrl(rawUrl: string): boolean {
       return false;
     }
     const host = parsed.hostname.toLowerCase();
-    if (!host || host === "localhost" || host.endsWith(".local")) {
+    if (
+      !host ||
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal")
+    ) {
       return false;
     }
     const bareHost = host.replace(/^\[|\]$/g, "");
@@ -31,6 +43,31 @@ export function isSafePublicUrl(rawUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+async function readTextLimited(res: Response, maxBytes: number): Promise<string> {
+  if (!res.body) {
+    const text = await res.text();
+    return text.slice(0, maxBytes);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let received = 0;
+  let result = "";
+  while (received < maxBytes) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      received += value.byteLength;
+      result += decoder.decode(value, { stream: true });
+    }
+  }
+  try {
+    await reader.cancel();
+  } catch {
+    // Ignore cancel errors
+  }
+  return result + decoder.decode();
 }
 
 export async function fetchLeadTextIfShort(
@@ -49,19 +86,35 @@ export async function fetchLeadTextIfShort(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5_000);
   try {
-    const res = await fetcher(url, {
-      signal: controller.signal,
-      redirect: "follow",
-      headers: {
-        "User-Agent": "CopilotStudioDigestBot/1.0 (+personal-reader)",
-        Accept: "text/html,application/xhtml+xml",
-      },
-    });
-    if (!res.ok) return currentSnippet;
+    let currentUrl = url;
+    let res: Response | null = null;
+
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      res = await fetcher(currentUrl, {
+        signal: controller.signal,
+        redirect: "manual",
+        headers: {
+          "User-Agent": "CopilotStudioDigestBot/1.0 (+personal-reader)",
+          Accept: "text/html,application/xhtml+xml",
+        },
+      });
+
+      if (res.status >= 300 && res.status < 400) {
+        const location = res.headers.get("location");
+        if (!location) return currentSnippet;
+        const nextUrl = new URL(location, currentUrl).toString();
+        if (!isSafePublicUrl(nextUrl)) return currentSnippet;
+        currentUrl = nextUrl;
+        continue;
+      }
+      break;
+    }
+
+    if (!res || !res.ok) return currentSnippet;
     const contentType = res.headers.get("content-type") ?? "";
     if (!contentType.includes("text/html")) return currentSnippet;
 
-    const html = await res.text();
+    const html = await readTextLimited(res, MAX_BODY_BYTES);
     const $ = cheerio.load(html);
     $("script, style, nav, footer, header, noscript").remove();
     const metaDesc =

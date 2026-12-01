@@ -17,6 +17,7 @@ import {
 import { parseRssOrAtom } from "./parsers/rss.js";
 import {
   buildFallbackSummary,
+  createDefaultGeminiCaller,
   summarizeItem,
   type GeminiCaller,
 } from "./summarize.js";
@@ -124,6 +125,16 @@ export async function runCollector(options?: {
   });
 
   const deduped = deduplicateRawItems(rawItems);
+  const nowMs = now.getTime();
+  deduped.sort((a, b) => {
+    const aUpcoming =
+      a.event?.startAt && Date.parse(a.event.startAt) >= nowMs ? 1 : 0;
+    const bUpcoming =
+      b.event?.startAt && Date.parse(b.event.startAt) >= nowMs ? 1 : 0;
+    if (aUpcoming !== bUpcoming) return bUpcoming - aUpcoming;
+    return (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0);
+  });
+
   const itemsById = new Map<string, FeedItem>();
 
   // Keep previously cached items that are still within retention window
@@ -133,11 +144,14 @@ export async function runCollector(options?: {
     }
   }
 
+  const sharedCaller =
+    options?.caller ?? (apiKey ? createDefaultGeminiCaller(apiKey) : undefined);
+  const isLiveGemini = !options?.caller && Boolean(apiKey);
   let newAiCalls = 0;
 
   for (const raw of deduped) {
     const normalized = normalizeUrl(raw.url);
-    const id = computeItemId(normalized);
+    const id = computeItemId(raw.uniqueKey ?? normalized);
     const existing = previousMap.get(id);
 
     if (existing && existing.summarized) {
@@ -158,11 +172,14 @@ export async function runCollector(options?: {
     };
 
     const shouldCallAi =
-      (Boolean(apiKey) || Boolean(options?.caller)) &&
-      newAiCalls < MAX_NEW_AI_SUMMARIES_PER_RUN;
+      Boolean(sharedCaller) && newAiCalls < MAX_NEW_AI_SUMMARIES_PER_RUN;
+
+    if (shouldCallAi && isLiveGemini && newAiCalls > 0) {
+      await new Promise((r) => setTimeout(r, 1200));
+    }
 
     const summary = shouldCallAi
-      ? await summarizeItem(enrichedRaw, { apiKey, caller: options?.caller })
+      ? await summarizeItem(enrichedRaw, { apiKey, caller: sharedCaller })
       : buildFallbackSummary(enrichedRaw);
 
     if (shouldCallAi) {

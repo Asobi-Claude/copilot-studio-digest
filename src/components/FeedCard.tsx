@@ -82,6 +82,18 @@ function formatEventDateTime(startAt: string, endAt?: string | null): string {
   return datePart;
 }
 
+function toSafeExternalUrl(raw: string): string | null {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function FeedCard({
   item,
   isRead,
@@ -92,6 +104,7 @@ export function FeedCard({
   dimmed = false,
 }: FeedCardProps) {
   const meta = CATEGORY_META[item.category];
+  const safeUrl = toSafeExternalUrl(item.url);
   const calendarUrl = buildGoogleCalendarUrl(item);
 
   return (
@@ -185,16 +198,18 @@ export function FeedCard({
       )}
 
       <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-        <a
-          href={item.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => onMarkRead(item.id)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white active:scale-95"
-        >
-          <span>元記事を開く</span>
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
+        {safeUrl && (
+          <a
+            href={safeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => onMarkRead(item.id)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white active:scale-95"
+          >
+            <span>元記事を開く</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
 
         {calendarUrl && (
           <a
