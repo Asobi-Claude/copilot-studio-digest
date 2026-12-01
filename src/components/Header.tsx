@@ -47,16 +47,10 @@ export function Header({
             />
             <div>
               <h1 className="text-lg leading-tight font-extrabold tracking-tight text-slate-900">
-                今日のダイジェスト
+                Copilot Studio Digest
               </h1>
               <div className="mt-0.5 flex items-center gap-2 text-[11px] font-medium text-slate-500">
-                <span>Copilot Studio</span>
-                {updatedLabel && (
-                  <>
-                    <span className="text-slate-300">•</span>
-                    <span>{updatedLabel} 更新</span>
-                  </>
-                )}
+                {updatedLabel && <span>最終更新 {updatedLabel}</span>}
                 {isOffline && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
                     <WifiOff className="h-3 w-3" />
