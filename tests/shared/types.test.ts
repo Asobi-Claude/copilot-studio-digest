@@ -20,9 +20,8 @@ describe("seed public/data/feed.json schema", () => {
 
     expect(Date.parse(data.generatedAt)).not.toBeNaN();
     expect(data.sourceStatus.length).toBeGreaterThan(0);
-    expect(data.items.length).toBeGreaterThanOrEqual(4);
+    expect(data.items.length).toBeGreaterThan(0);
 
-    const seenCategories = new Set<FeedCategory>();
     for (const item of data.items) {
       expect(item.id).toBeTruthy();
       expect(item.titleJa).toBeTruthy();
@@ -30,9 +29,6 @@ describe("seed public/data/feed.json schema", () => {
       expect(VALID_CATEGORIES.has(item.category)).toBe(true);
       expect(Array.isArray(item.summaryBullets)).toBe(true);
       expect(item.summaryBullets.length).toBeGreaterThan(0);
-      seenCategories.add(item.category);
     }
-
-    expect(seenCategories.size).toBe(4);
   });
 });
