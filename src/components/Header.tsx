@@ -36,21 +36,34 @@ export function Header({
   const updatedLabel = formatUpdatedAt(generatedAt);
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-100/95 backdrop-blur">
       <div className="mx-auto max-w-lg px-4 pt-3 pb-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-base font-bold tracking-tight text-slate-900">
-              Copilot Studio Digest
-            </h1>
-            <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
-              {updatedLabel && <span>最終更新 {updatedLabel}</span>}
-              {isOffline && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">
-                  <WifiOff className="h-3 w-3" />
-                  オフライン
-                </span>
-              )}
+          <div className="flex items-center gap-2.5">
+            <img
+              src="./icons/icon-192.png"
+              alt="Copilot Studio Digest"
+              className="h-9 w-9 rounded-xl shadow-xs"
+            />
+            <div>
+              <h1 className="text-lg leading-tight font-extrabold tracking-tight text-slate-900">
+                今日のダイジェスト
+              </h1>
+              <div className="mt-0.5 flex items-center gap-2 text-[11px] font-medium text-slate-500">
+                <span>Copilot Studio</span>
+                {updatedLabel && (
+                  <>
+                    <span className="text-slate-300">•</span>
+                    <span>{updatedLabel} 更新</span>
+                  </>
+                )}
+                {isOffline && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
+                    <WifiOff className="h-3 w-3" />
+                    オフライン
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -58,7 +71,7 @@ export function Header({
             type="button"
             onClick={onReload}
             aria-label="最新データを再読み込み"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 active:bg-slate-100"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-2xs active:scale-95 active:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -73,7 +86,7 @@ export function Header({
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
                 placeholder="キーワード・エージェント名で検索"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-8 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200/80 bg-white py-2 pr-8 pl-9 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
               />
               {query && (
                 <button
@@ -90,10 +103,10 @@ export function Header({
             <button
               type="button"
               onClick={onToggleUnreadOnly}
-              className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+              className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold shadow-2xs transition ${
                 unreadOnly
-                  ? "border-indigo-600 bg-indigo-600 text-white"
-                  : "border-slate-200 bg-white text-slate-600"
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-200/80 bg-white text-slate-600"
               }`}
             >
               未読のみ

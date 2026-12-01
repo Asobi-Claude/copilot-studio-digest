@@ -20,8 +20,8 @@ export default defineConfig({
         short_name: "CS Digest",
         description:
           "Microsoft Copilot Studioの新機能・エージェント事例・勉強会を日本語要約で読める個人向けダイジェストアプリ",
-        theme_color: "#0f172a",
-        background_color: "#f8fafc",
+        theme_color: "#111319",
+        background_color: "#f1f5f9",
         display: "standalone",
         lang: "ja",
         start_url: "./",

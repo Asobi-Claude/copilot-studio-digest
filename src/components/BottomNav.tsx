@@ -15,7 +15,7 @@ export function BottomNav({ active, onChange, savedCount }: BottomNavProps) {
     icon: typeof Newspaper;
     badge?: number;
   }[] = [
-    { id: "feed", label: "フィード", icon: Newspaper },
+    { id: "feed", label: "ダイジェスト", icon: Newspaper },
     {
       id: "saved",
       label: "保存済み",

@@ -43,7 +43,7 @@ export function App() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
+    <div className="min-h-screen bg-slate-100 pb-20">
       <Header
         generatedAt={data?.generatedAt}
         isOffline={isOffline}
