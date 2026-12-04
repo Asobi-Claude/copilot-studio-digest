@@ -137,7 +137,7 @@ function logGeminiError(context: string, err: unknown): void {
 
 export function createDefaultGeminiCaller(apiKey: string): GeminiCaller {
   const ai = new GoogleGenAI({ apiKey });
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
   return async (prompt: string) => {
     let lastErr: unknown;
     for (const model of models) {
