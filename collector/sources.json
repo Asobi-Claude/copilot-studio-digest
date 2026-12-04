@@ -5,7 +5,8 @@
     "type": "ms-learn-whats-new",
     "url": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new",
     "defaultCategory": "feature",
-    "enabled": true
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "ms-learn-versioning",
@@ -13,7 +14,8 @@
     "type": "ms-learn-versioning",
     "url": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication/versioning",
     "defaultCategory": "feature",
-    "enabled": true
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "ms-copilot-studio-blog",
@@ -21,7 +23,8 @@
     "type": "rss",
     "url": "https://techcommunity.microsoft.com/t5/s/gxcuf89792/plugins/custom/microsoft/o365/custom-blog-rss?board=CopilotStudioBlog",
     "defaultCategory": "feature",
-    "enabled": true
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "zenn-copilot-studio",
@@ -29,7 +32,8 @@
     "type": "rss",
     "url": "https://zenn.dev/topics/copilotstudio/feed",
     "defaultCategory": "usecase",
-    "enabled": true
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "qiita-copilot-studio",
@@ -37,7 +41,8 @@
     "type": "rss",
     "url": "https://qiita.com/tags/copilotstudio/feed.atom",
     "defaultCategory": "usecase",
-    "enabled": true
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "note-copilot-studio",
@@ -45,7 +50,8 @@
     "type": "rss",
     "url": "https://news.google.com/rss/search?q=site:note.com+%22Copilot+Studio%22&hl=ja&gl=JP&ceid=JP:ja",
     "defaultCategory": "usecase",
-    "enabled": true
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "connpass-explore",
@@ -59,7 +65,8 @@
       "Microsoft Copilot",
       "Power Platform"
     ],
-    "enabled": true
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "connpass-jppug",
@@ -67,8 +74,13 @@
     "type": "connpass-atom",
     "url": "https://jppug.connpass.com/ja.atom",
     "defaultCategory": "event",
-    "keywords": ["Copilot", "エージェント", "Agent"],
-    "enabled": true
+    "keywords": [
+      "Copilot",
+      "エージェント",
+      "Agent"
+    ],
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "google-news-ja",
@@ -76,7 +88,8 @@
     "type": "rss",
     "url": "https://news.google.com/rss/search?q=%22Copilot+Studio%22&hl=ja&gl=JP&ceid=JP:ja",
     "defaultCategory": "news",
-    "enabled": true
+    "enabled": true,
+    "topic": "copilot"
   },
   {
     "id": "google-news-en",
@@ -84,6 +97,107 @@
     "type": "rss",
     "url": "https://news.google.com/rss/search?q=%22Microsoft+Copilot+Studio%22&hl=en-US&gl=US&ceid=US:en",
     "defaultCategory": "news",
+    "enabled": true,
+    "topic": "copilot"
+  },
+  {
+    "id": "anthropic-news",
+    "name": "Anthropic News",
+    "type": "rss",
+    "url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml",
+    "defaultCategory": "feature",
+    "topic": "ai",
+    "maxItems": 10,
+    "enabled": true
+  },
+  {
+    "id": "anthropic-engineering",
+    "name": "Anthropic Engineering",
+    "type": "rss",
+    "url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml",
+    "defaultCategory": "usecase",
+    "topic": "ai",
+    "maxItems": 5,
+    "enabled": true
+  },
+  {
+    "id": "anthropic-research",
+    "name": "Anthropic Research",
+    "type": "rss",
+    "url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml",
+    "defaultCategory": "usecase",
+    "topic": "ai",
+    "maxItems": 5,
+    "enabled": true
+  },
+  {
+    "id": "openai-news",
+    "name": "OpenAI News",
+    "type": "rss",
+    "url": "https://openai.com/news/rss.xml",
+    "defaultCategory": "feature",
+    "topic": "ai",
+    "maxItems": 8,
+    "enabled": true
+  },
+  {
+    "id": "google-deepmind-blog",
+    "name": "Google DeepMind Blog",
+    "type": "rss",
+    "url": "https://deepmind.google/blog/rss.xml",
+    "defaultCategory": "feature",
+    "topic": "ai",
+    "maxItems": 5,
+    "enabled": true
+  },
+  {
+    "id": "google-ai-blog",
+    "name": "Google AI Blog",
+    "type": "rss",
+    "url": "https://blog.google/technology/ai/rss/",
+    "defaultCategory": "feature",
+    "topic": "ai",
+    "maxItems": 5,
+    "enabled": true
+  },
+  {
+    "id": "import-ai",
+    "name": "Import AI (Jack Clark)",
+    "type": "rss",
+    "url": "https://importai.substack.com/feed",
+    "defaultCategory": "news",
+    "topic": "ai",
+    "maxItems": 3,
+    "enabled": true
+  },
+  {
+    "id": "tldr-ai",
+    "name": "TLDR AI",
+    "type": "rss",
+    "url": "https://tldr.tech/api/rss/ai",
+    "defaultCategory": "news",
+    "topic": "ai",
+    "maxItems": 5,
+    "enabled": true
+  },
+  {
+    "id": "itmedia-aiplus",
+    "name": "ITmedia AI+",
+    "type": "rss",
+    "url": "https://rss.itmedia.co.jp/rss/2.0/aiplus.xml",
+    "defaultCategory": "news",
+    "topic": "ai",
+    "maxItems": 10,
+    "enabled": true
+  },
+  {
+    "id": "google-news-anthropic-ja",
+    "name": "Google News (Anthropic・Claude)",
+    "type": "rss",
+    "url": "https://news.google.com/rss/search?q=Anthropic+OR+Claude+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "defaultCategory": "news",
+    "topic": "ai",
+    "maxItems": 8,
     "enabled": true
   }
 ]

@@ -79,7 +79,7 @@ export function Header({
                 type="search"
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
-                placeholder="キーワード・エージェント名で検索"
+                placeholder="キーワードで検索"
                 className="w-full rounded-xl border border-slate-200/80 bg-white py-2 pr-8 pl-9 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
               />
               {query && (

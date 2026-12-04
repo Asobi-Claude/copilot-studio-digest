@@ -4,6 +4,7 @@ Microsoft Copilot Studio の**新機能（何ができるようになったか�
 
 ## 主な機能
 - **Microsoft Learn 必須収集**: What's New / Released Versions を自動で取得
+- **AI動向タブ**: Anthropic（News / Engineering / Research）、OpenAI、Google DeepMind、Google AI Blog、Import AI、TLDR AI、ITmedia AI+ などから生成AIの最新動向を収集し、画面上部のタブで「Copilot Studio」と切り替えて読めます
 - **幅広い情報源**: Microsoft Copilot Studio 公式ブログ、Zenn、Qiita、note、connpass、Google News（`collector/sources.json` で自由に編集可能）
 - **日本語ポイント要約**: 英語記事も含め「何ができるようになったか」「作ったエージェント」を箇条書きで整理（APIキー未設定・エラー時は原文抜粋へ自動フォールバック）
 - **1タップでGoogleカレンダー登録**: イベントカードの「Googleカレンダーに追加」ボタンから日時・URL入力済みの予定作成画面を起動（OAuth不要）
@@ -55,6 +56,28 @@ Microsoft Copilot Studio の**新機能（何ができるようになったか�
   "enabled": true
 }
 ```
+
+---
+
+### AI動向タブにソースを追加する
+
+`"topic": "ai"` を付けると「AI動向」タブに表示されます。`maxItems` で1回の収集で取り込む件数（新しい順）を制限できます。
+要約（Gemini）と保持件数はタブごとに上限（各20件/回・各200件）があるため、AI動向の記事がCopilot Studioの記事を押し出すことはありません。
+
+```json
+{
+  "id": "openai-news",
+  "name": "OpenAI News",
+  "type": "rss",
+  "url": "https://openai.com/news/rss.xml",
+  "defaultCategory": "feature",
+  "topic": "ai",
+  "maxItems": 8,
+  "enabled": true
+}
+```
+
+> Anthropic は公式RSSを提供していないため、GitHub で公開されている非公式フィード（[Olshansk/rss-feeds](https://github.com/Olshansk/rss-feeds)）を使っています。
 
 ---
 

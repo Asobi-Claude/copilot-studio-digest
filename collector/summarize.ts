@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import type { EventInfo, FeedCategory } from "../src/types/feed.js";
+import type { EventInfo, FeedCategory, FeedTopic } from "../src/types/feed.js";
 import type { RawItem } from "./types.js";
 
 export interface SummaryResult {
@@ -21,7 +21,22 @@ const VALID_CATEGORIES = new Set<FeedCategory>([
   "news",
 ]);
 
-function defaultHighlightLabel(category: FeedCategory): string {
+export function defaultHighlightLabel(
+  category: FeedCategory,
+  topic: FeedTopic = "copilot",
+): string {
+  if (topic === "ai") {
+    switch (category) {
+      case "feature":
+        return "何が発表されたか";
+      case "usecase":
+        return "技術・研究のポイント";
+      case "event":
+        return "イベント概要";
+      case "news":
+        return "ポイント";
+    }
+  }
   switch (category) {
     case "feature":
       return "何ができるようになったか";
@@ -43,7 +58,7 @@ export function buildFallbackSummary(item: RawItem): SummaryResult {
   return {
     titleJa: item.title,
     category: item.defaultCategory,
-    highlightLabel: defaultHighlightLabel(item.defaultCategory),
+    highlightLabel: defaultHighlightLabel(item.defaultCategory, item.topic),
     summaryBullets: [bullet],
     tags: [item.sourceName].slice(0, 3),
     event: item.event ?? null,
@@ -51,9 +66,41 @@ export function buildFallbackSummary(item: RawItem): SummaryResult {
   };
 }
 
+function buildAiTrendPrompt(item: RawItem): string {
+  return [
+    "あなたは生成AI業界（Anthropic、OpenAI、Googleなど）の最新動向を日本語で簡潔に要約する編集者です。",
+    "読者は社内でAI活用を推進している日本のビジネスパーソンです。",
+    "元記事が英語の場合は、titleJa と summaryBullets を必ず自然な日本語に翻訳してください（英語のまま出力しないこと）。",
+    "以下の記事を読み、必ず有効なJSONオブジェクトのみを返してください。",
+    "",
+    "出力スキーマ:",
+    "{",
+    '  "titleJa": "自然な日本語タイトル（元が日本語ならそのままか簡潔に整形）",',
+    '  "category": "feature | usecase | event | news のいずれか",',
+    '  "highlightLabel": "featureなら『何が発表されたか』、usecaseなら『技術・研究のポイント』、eventなら『イベント概要』、newsなら『ポイント』",',
+    '  "summaryBullets": ["日本語の要点1（1文）", "日本語の要点2（1文）"],',
+    '  "tags": ["関連キーワード最大3個（例: Claude, エージェント, 安全性）"],',
+    '  "event": { "startAt": "ISO8601日時またはnull", "endAt": "ISO8601日時またはnull", "location": "場所またはオンライン" } // event以外はnull',
+    "}",
+    "",
+    "カテゴリの基準:",
+    "- feature: 新モデル・新機能・新製品の公式発表（何ができるようになったか、実務でどう効くか）",
+    "- usecase: 技術ブログ・研究成果・活用事例（どんな手法や知見か、自社のAI活用にどう活かせるか）",
+    "- event: カンファレンス・ウェビナーなどの開催案内",
+    "- news: 資金調達・提携・政策・業界動向などのニュース",
+    "",
+    `元タイトル: ${item.title}`,
+    `情報源: ${item.sourceName} (デフォルトカテゴリ: ${item.defaultCategory})`,
+    `公開日: ${item.publishedAt}`,
+    `内容抜粋: ${item.contentSnippet || "(なし)"}`,
+  ].join("\n");
+}
+
 function buildPrompt(item: RawItem): string {
+  if (item.topic === "ai") return buildAiTrendPrompt(item);
   return [
     "あなたはMicrosoft Copilot Studioの最新情報を日本語で簡潔に要約する編集者です。",
+    "元記事が英語の場合は、titleJa と summaryBullets を必ず自然な日本語に翻訳してください（英語のまま出力しないこと）。",
     "以下の記事・イベント情報を読み、必ず有効なJSONオブジェクトのみを返してください。",
     "",
     "出力スキーマ:",
@@ -147,7 +194,7 @@ export async function summarizeItem(
     const highlightLabel =
       typeof parsed.highlightLabel === "string" && parsed.highlightLabel.trim()
         ? parsed.highlightLabel.trim()
-        : defaultHighlightLabel(category);
+        : defaultHighlightLabel(category, item.topic);
 
     const summaryBullets = Array.isArray(parsed.summaryBullets)
       ? parsed.summaryBullets
@@ -183,5 +230,78 @@ export async function summarizeItem(
     };
   } catch {
     return buildFallbackSummary(item);
+  }
+}
+
+const JAPANESE_CHAR_REGEX = /[\u3040-\u30FF\u4E00-\u9FFF]/;
+
+export function isLikelyEnglish(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  return !JAPANESE_CHAR_REGEX.test(trimmed);
+}
+
+export interface TranslationInput {
+  id: string;
+  title: string;
+  bullet: string;
+}
+
+export interface TranslationOutput {
+  titleJa: string;
+  bulletJa: string;
+}
+
+function buildBatchTranslationPrompt(items: TranslationInput[]): string {
+  return [
+    "あなたはIT・生成AI分野の日本語編集者です。",
+    "以下の英語記事リスト（id, title, bullet）を、それぞれ自然な日本語に翻訳してください。",
+    "必ず入力と同じ id を含むJSON配列のみを返してください。",
+    "",
+    "出力スキーマ:",
+    '[{"id": "入力のid", "titleJa": "自然な日本語タイトル", "bulletJa": "1〜2文の自然な日本語概要"}]',
+    "",
+    "入力データ:",
+    JSON.stringify(items),
+  ].join("\n");
+}
+
+export async function translateItemsBatch(
+  items: TranslationInput[],
+  options?: { apiKey?: string; caller?: GeminiCaller },
+): Promise<Map<string, TranslationOutput>> {
+  const result = new Map<string, TranslationOutput>();
+  if (items.length === 0) return result;
+
+  const apiKey = options?.apiKey ?? process.env.GEMINI_API_KEY ?? "";
+  if (!apiKey && !options?.caller) return result;
+
+  const caller = options?.caller ?? createDefaultGeminiCaller(apiKey);
+  const validIds = new Set(items.map((i) => i.id));
+
+  try {
+    const rawText = await caller(buildBatchTranslationPrompt(items));
+    const cleaned = rawText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
+    const parsed: unknown = JSON.parse(cleaned);
+    if (!Array.isArray(parsed)) return result;
+
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== "object") continue;
+      const obj = entry as Record<string, unknown>;
+      const id = typeof obj.id === "string" ? obj.id : "";
+      const titleJa =
+        typeof obj.titleJa === "string" ? obj.titleJa.trim() : "";
+      const bulletJa =
+        typeof obj.bulletJa === "string" ? obj.bulletJa.trim() : "";
+      if (id && validIds.has(id) && titleJa && bulletJa) {
+        result.set(id, { titleJa, bulletJa });
+      }
+    }
+    return result;
+  } catch {
+    return result;
   }
 }

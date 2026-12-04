@@ -93,8 +93,14 @@ export function FeedCard({
             {formatShortDate(item.publishedAt)}
           </time>
           {!item.summarized && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-500">
-              原文抜粋
+            <span
+              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                item.translated
+                  ? "bg-indigo-50 text-indigo-600"
+                  : "bg-slate-100 font-normal text-slate-500"
+              }`}
+            >
+              {item.translated ? "簡易翻訳" : "原文抜粋"}
             </span>
           )}
         </div>
@@ -130,6 +136,12 @@ export function FeedCard({
         <h3 className="mt-1 text-[15px] leading-snug font-bold text-slate-900">
           {item.titleJa}
         </h3>
+      )}
+
+      {item.title && item.title !== item.titleJa && (
+        <p className="mt-0.5 truncate text-[11px] text-slate-400">
+          {item.title}
+        </p>
       )}
 
       {item.event?.startAt && (

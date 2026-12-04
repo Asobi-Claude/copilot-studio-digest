@@ -41,9 +41,14 @@
         "外部システムのイベントをきっかけに自律エージェントを自動起動できるようになった",
         "MCPサーバー経由で社内ツールやAPIをノーコードでエージェントに組み込める"
       ],
-      "tags": ["自律エージェント", "MCP", "Microsoft Learn"],
+      "tags": [
+        "自律エージェント",
+        "MCP",
+        "Microsoft Learn"
+      ],
       "summarized": true,
-      "event": null
+      "event": null,
+      "topic": "copilot"
     },
     {
       "id": "seed000000000002",
@@ -59,9 +64,14 @@
         "SharePointのFAQとPower Automateを組み合わせ、アカウント申請と初期一次回答を自動化するエージェントを構築",
         "回答できない問い合わせのみTeamsの担当者チャネルへエスカレーションする設計"
       ],
-      "tags": ["SharePoint", "Teams連携", "情シス"],
+      "tags": [
+        "SharePoint",
+        "Teams連携",
+        "情シス"
+      ],
       "summarized": true,
-      "event": null
+      "event": null,
+      "topic": "copilot"
     },
     {
       "id": "seed000000000003",
@@ -77,13 +87,18 @@
         "実務で使われている自律エージェントの設計パターンとLT発表",
         "最新リリース機能のデモとQ&Aセッションを予定"
       ],
-      "tags": ["勉強会", "LT", "オンライン"],
+      "tags": [
+        "勉強会",
+        "LT",
+        "オンライン"
+      ],
       "summarized": true,
       "event": {
         "startAt": "2026-12-15T10:00:00.000Z",
         "endAt": "2026-12-15T12:00:00.000Z",
         "location": "オンライン (Microsoft Teams)"
-      }
+      },
+      "topic": "copilot"
     },
     {
       "id": "seed000000000004",
@@ -99,8 +114,53 @@
         "最近の機能追加とライセンス・課金体系の変更点を現場目線で整理",
         "これから試す際のおすすめ検証ステップを紹介"
       ],
-      "tags": ["note", "アップデート", "まとめ"],
+      "tags": [
+        "note",
+        "アップデート",
+        "まとめ"
+      ],
       "summarized": true,
+      "event": null,
+      "topic": "copilot"
+    },
+    {
+      "id": "seed000000000005",
+      "title": "Migrating our Messages API to Rust",
+      "titleJa": "Migrating our Messages API to Rust",
+      "url": "https://www.anthropic.com/research/migrating-api-to-rust",
+      "sourceId": "anthropic-engineering",
+      "sourceName": "Anthropic Engineering",
+      "category": "usecase",
+      "topic": "ai",
+      "publishedAt": "2026-11-25T00:00:00.000Z",
+      "highlightLabel": "技術・研究のポイント",
+      "summaryBullets": [
+        "How we migrated our Messages API from Python to Rust."
+      ],
+      "tags": [
+        "Anthropic Engineering"
+      ],
+      "summarized": false,
+      "event": null
+    },
+    {
+      "id": "seed000000000006",
+      "title": "Anthropic announces closing of initial public offering",
+      "titleJa": "Anthropic announces closing of initial public offering",
+      "url": "https://www.anthropic.com/news/ipo-close",
+      "sourceId": "anthropic-news",
+      "sourceName": "Anthropic News",
+      "category": "news",
+      "topic": "ai",
+      "publishedAt": "2026-11-20T00:00:00.000Z",
+      "highlightLabel": "ポイント",
+      "summaryBullets": [
+        "Today Anthropic, PBC announced the closing of its initial public offering."
+      ],
+      "tags": [
+        "Anthropic News"
+      ],
+      "summarized": false,
       "event": null
     }
   ]

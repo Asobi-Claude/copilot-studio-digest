@@ -1,7 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { FeedData, FeedItem, SourceStatus } from "../src/types/feed.js";
+import {
+  getItemTopic,
+  type FeedData,
+  type FeedItem,
+  type FeedTopic,
+  type SourceStatus,
+} from "../src/types/feed.js";
 import { loadPreviousFeed } from "./cache.js";
 import {
   applyRetention,
@@ -18,12 +24,21 @@ import { parseRssOrAtom } from "./parsers/rss.js";
 import {
   buildFallbackSummary,
   createDefaultGeminiCaller,
+  isLikelyEnglish,
   summarizeItem,
+  translateItemsBatch,
   type GeminiCaller,
 } from "./summarize.js";
 import type { RawItem, SourceConfig } from "./types.js";
 
-const MAX_NEW_AI_SUMMARIES_PER_RUN = 20;
+/** Gemini要約の1回あたり上限（タブごと） */
+const MAX_NEW_AI_SUMMARIES_PER_TOPIC = 20;
+/** 要約上限超過の英語記事をまとめて簡易翻訳する設定 */
+const TRANSLATION_BATCH_SIZE = 10;
+const MAX_TRANSLATION_BATCHES_PER_RUN = 4;
+/** 保持件数の上限（タブごと） */
+const MAX_ITEMS_PER_TOPIC = 200;
+const RETENTION_DAYS = 90;
 
 async function fetchSourceText(
   url: string,
@@ -53,6 +68,20 @@ async function collectFromSource(
   fetcher: typeof fetch,
 ): Promise<RawItem[]> {
   const body = await fetchSourceText(source.url, fetcher);
+  const items = parseSourceBody(body, source);
+  const topic: FeedTopic = source.topic === "ai" ? "ai" : "copilot";
+  const withTopic = items.map((item) => ({ ...item, topic }));
+
+  if (source.maxItems && source.maxItems > 0) {
+    withTopic.sort(
+      (a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0),
+    );
+    return withTopic.slice(0, source.maxItems);
+  }
+  return withTopic;
+}
+
+function parseSourceBody(body: string, source: SourceConfig): RawItem[] {
   switch (source.type) {
     case "ms-learn-whats-new":
       return parseMsLearnWhatsNew(body, source);
@@ -72,6 +101,7 @@ export async function runCollector(options?: {
   fetcher?: typeof fetch;
   caller?: GeminiCaller;
   now?: Date;
+  maxSummariesPerTopic?: number;
 }): Promise<FeedData> {
   const sourcesPath =
     options?.sourcesPath ?? resolve(process.cwd(), "collector/sources.json");
@@ -144,10 +174,13 @@ export async function runCollector(options?: {
     }
   }
 
+  const maxSummariesPerTopic =
+    options?.maxSummariesPerTopic ?? MAX_NEW_AI_SUMMARIES_PER_TOPIC;
   const sharedCaller =
     options?.caller ?? (apiKey ? createDefaultGeminiCaller(apiKey) : undefined);
   const isLiveGemini = !options?.caller && Boolean(apiKey);
-  let newAiCalls = 0;
+  const newAiCalls: Record<FeedTopic, number> = { copilot: 0, ai: 0 };
+  let totalAiCalls = 0;
 
   for (const raw of deduped) {
     const normalized = normalizeUrl(raw.url);
@@ -171,10 +204,11 @@ export async function runCollector(options?: {
       contentSnippet: enrichedSnippet,
     };
 
+    const topic: FeedTopic = raw.topic === "ai" ? "ai" : "copilot";
     const shouldCallAi =
-      Boolean(sharedCaller) && newAiCalls < MAX_NEW_AI_SUMMARIES_PER_RUN;
+      Boolean(sharedCaller) && newAiCalls[topic] < maxSummariesPerTopic;
 
-    if (shouldCallAi && isLiveGemini && newAiCalls > 0) {
+    if (shouldCallAi && isLiveGemini && totalAiCalls > 0) {
       await new Promise((r) => setTimeout(r, 1200));
     }
 
@@ -183,7 +217,14 @@ export async function runCollector(options?: {
       : buildFallbackSummary(enrichedRaw);
 
     if (shouldCallAi) {
-      newAiCalls += 1;
+      newAiCalls[topic] += 1;
+      totalAiCalls += 1;
+    }
+
+    // 要約上限を超えたが前回すでに簡易翻訳済みの記事は、その翻訳を維持する
+    if (!summary.summarized && existing?.translated) {
+      itemsById.set(id, existing);
+      continue;
     }
 
     itemsById.set(id, {
@@ -194,16 +235,83 @@ export async function runCollector(options?: {
       sourceId: raw.sourceId,
       sourceName: raw.sourceName,
       category: summary.category,
+      topic,
       publishedAt: raw.publishedAt,
       highlightLabel: summary.highlightLabel,
       summaryBullets: summary.summaryBullets,
       tags: summary.tags,
       summarized: summary.summarized,
+      translated: false,
       event: summary.event,
     });
   }
 
-  const finalItems = applyRetention(Array.from(itemsById.values()), now, 90, 200);
+  // 要約上限を超えた英語記事を10件ずつまとめて簡易翻訳する
+  if (sharedCaller) {
+    const untranslatedEnglish = Array.from(itemsById.values())
+      .filter(
+        (item) =>
+          !item.summarized &&
+          !item.translated &&
+          isLikelyEnglish(item.titleJa),
+      )
+      .sort(
+        (a, b) =>
+          (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0),
+      );
+
+    for (
+      let batchIndex = 0;
+      batchIndex < MAX_TRANSLATION_BATCHES_PER_RUN;
+      batchIndex += 1
+    ) {
+      const slice = untranslatedEnglish.slice(
+        batchIndex * TRANSLATION_BATCH_SIZE,
+        (batchIndex + 1) * TRANSLATION_BATCH_SIZE,
+      );
+      if (slice.length === 0) break;
+
+      if (isLiveGemini && totalAiCalls > 0) {
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+
+      const translations = await translateItemsBatch(
+        slice.map((item) => ({
+          id: item.id,
+          title: item.title,
+          bullet: item.summaryBullets[0] ?? "",
+        })),
+        { apiKey, caller: sharedCaller },
+      );
+      totalAiCalls += 1;
+
+      for (const [id, tr] of translations.entries()) {
+        const target = itemsById.get(id);
+        if (!target) continue;
+        itemsById.set(id, {
+          ...target,
+          titleJa: tr.titleJa,
+          summaryBullets: [tr.bulletJa],
+          translated: true,
+        });
+      }
+    }
+  }
+
+  // タブごとに保持件数を管理し、AI動向の記事がCopilot Studioの記事を押し出さないようにする
+  const allItems = Array.from(itemsById.values());
+  const finalItems = (["copilot", "ai"] as const)
+    .flatMap((topic) =>
+      applyRetention(
+        allItems.filter((item) => getItemTopic(item) === topic),
+        now,
+        RETENTION_DAYS,
+        MAX_ITEMS_PER_TOPIC,
+      ),
+    )
+    .sort(
+      (a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0),
+    );
 
   const feedData: FeedData = {
     generatedAt: now.toISOString(),

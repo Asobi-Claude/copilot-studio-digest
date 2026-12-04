@@ -1,4 +1,4 @@
-import type { EventInfo, FeedCategory } from "../src/types/feed.js";
+import type { EventInfo, FeedCategory, FeedTopic } from "../src/types/feed.js";
 
 export type SourceType =
   | "ms-learn-whats-new"
@@ -14,6 +14,10 @@ export interface SourceConfig {
   defaultCategory: FeedCategory;
   keywords?: string[];
   enabled?: boolean;
+  /** "copilot"（既定）または "ai"（AI動向タブ） */
+  topic?: FeedTopic;
+  /** 1回の収集でこのソースから取り込む最大件数（新しい順） */
+  maxItems?: number;
 }
 
 export interface RawItem {
@@ -22,6 +26,7 @@ export interface RawItem {
   sourceId: string;
   sourceName: string;
   defaultCategory: FeedCategory;
+  topic?: FeedTopic;
   publishedAt: string;
   contentSnippet: string;
   event?: EventInfo | null;

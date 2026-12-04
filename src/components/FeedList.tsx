@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
-import type { FeedCategory, FeedItem } from "../types/feed";
+import type { FeedCategory, FeedItem, FeedTopic } from "../types/feed";
 import { FeedCard } from "./FeedCard";
 
 interface FeedListProps {
@@ -12,14 +12,45 @@ interface FeedListProps {
   onMarkRead: (id: string) => void;
   onToggleBookmark: (id: string) => void;
   emptyMessage: string;
+  /** "ai" のときはAI動向向けのセクション名で表示する */
+  topic?: FeedTopic;
 }
 
-const SECTION_CONFIG: {
+type SectionConfig = {
   category: FeedCategory;
   title: string;
   subtitle: string;
   titleClass: string;
-}[] = [
+};
+
+const AI_SECTION_CONFIG: SectionConfig[] = [
+  {
+    category: "feature",
+    title: "新モデル・公式発表",
+    subtitle: "何が発表されたか",
+    titleClass: "text-indigo-700",
+  },
+  {
+    category: "usecase",
+    title: "技術ブログ・研究",
+    subtitle: "手法・知見・活用のヒント",
+    titleClass: "text-emerald-700",
+  },
+  {
+    category: "event",
+    title: "イベント・カンファレンス",
+    subtitle: "開催日時が近い順",
+    titleClass: "text-amber-700",
+  },
+  {
+    category: "news",
+    title: "業界ニュース",
+    subtitle: "提携・資金調達・政策・まとめ",
+    titleClass: "text-slate-700",
+  },
+];
+
+const SECTION_CONFIG: SectionConfig[] = [
   {
     category: "feature",
     title: "新機能・リリース",
@@ -55,6 +86,7 @@ export function FeedList({
   onMarkRead,
   onToggleBookmark,
   emptyMessage,
+  topic,
 }: FeedListProps) {
   const [showPast, setShowPast] = useState(false);
 
@@ -67,7 +99,8 @@ export function FeedList({
   }
 
   const nowMs = Date.now();
-  const groupedSections = SECTION_CONFIG.map((section) => {
+  const sections = topic === "ai" ? AI_SECTION_CONFIG : SECTION_CONFIG;
+  const groupedSections = sections.map((section) => {
     const sectionItems = primary.filter(
       (item) => item.category === section.category,
     );

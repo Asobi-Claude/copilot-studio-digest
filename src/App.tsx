@@ -1,45 +1,72 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BottomNav, type NavTab } from "./components/BottomNav";
 import { CategoryTabs, type CategoryFilter } from "./components/CategoryTabs";
 import { FeedList } from "./components/FeedList";
 import { Header } from "./components/Header";
 import { SavedView } from "./components/SavedView";
 import { SettingsView } from "./components/SettingsView";
+import { TopicTabs } from "./components/TopicTabs";
 import { useFeed } from "./hooks/useFeed";
 import { useUserState } from "./hooks/useUserState";
 import { filterAndSortFeed } from "./lib/filterFeed";
+import { loadSelectedTopic, saveSelectedTopic } from "./lib/storage";
+import { getItemTopic, type FeedTopic } from "./types/feed";
 
 export function App() {
   const { data, loading, error, isOffline, reload } = useFeed();
   const userState = useUserState();
 
   const [activeTab, setActiveTab] = useState<NavTab>("feed");
+  const [topic, setTopic] = useState<FeedTopic>(() => loadSelectedTopic());
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [query, setQuery] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
 
-  const items = data?.items ?? [];
+  const items = useMemo(() => data?.items ?? [], [data]);
 
-  const categoryCounts = useMemo<Record<CategoryFilter, number>>(
+  useEffect(() => {
+    saveSelectedTopic(topic);
+  }, [topic]);
+
+  const topicItems = useMemo(
+    () => items.filter((i) => getItemTopic(i) === topic),
+    [items, topic],
+  );
+
+  const topicCounts = useMemo<Record<FeedTopic, number>>(
     () => ({
-      all: items.length,
-      feature: items.filter((i) => i.category === "feature").length,
-      usecase: items.filter((i) => i.category === "usecase").length,
-      event: items.filter((i) => i.category === "event").length,
-      news: items.filter((i) => i.category === "news").length,
+      copilot: items.filter((i) => getItemTopic(i) === "copilot").length,
+      ai: items.filter((i) => getItemTopic(i) === "ai").length,
     }),
     [items],
   );
 
+  const categoryCounts = useMemo<Record<CategoryFilter, number>>(
+    () => ({
+      all: topicItems.length,
+      feature: topicItems.filter((i) => i.category === "feature").length,
+      usecase: topicItems.filter((i) => i.category === "usecase").length,
+      event: topicItems.filter((i) => i.category === "event").length,
+      news: topicItems.filter((i) => i.category === "news").length,
+    }),
+    [topicItems],
+  );
+
+  const handleTopicChange = (next: FeedTopic) => {
+    setTopic(next);
+    setCategory("all");
+    window.scrollTo({ top: 0 });
+  };
+
   const filtered = useMemo(
     () =>
-      filterAndSortFeed(items, {
+      filterAndSortFeed(topicItems, {
         category,
         query,
         unreadOnly,
         readIds: userState.readSet,
       }),
-    [items, category, query, unreadOnly, userState.readSet],
+    [topicItems, category, query, unreadOnly, userState.readSet],
   );
 
   return (
@@ -83,10 +110,16 @@ export function App() {
 
         {data && activeTab === "feed" && (
           <>
+            <TopicTabs
+              selected={topic}
+              onSelect={handleTopicChange}
+              counts={topicCounts}
+            />
             <CategoryTabs
               selected={category}
               onSelect={setCategory}
               counts={categoryCounts}
+              topic={topic}
             />
             <FeedList
               primary={filtered.primary}
@@ -96,6 +129,7 @@ export function App() {
               onToggleRead={userState.toggleRead}
               onMarkRead={userState.markRead}
               onToggleBookmark={userState.toggleBookmark}
+              topic={topic}
               emptyMessage={
                 query || unreadOnly
                   ? "条件に一致する記事が見つかりませんでした。"

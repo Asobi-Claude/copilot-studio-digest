@@ -193,4 +193,163 @@ describe("runCollector pipeline", () => {
     expect(result.items).toHaveLength(3);
     expect(summarizedTitles[0]).toBe("Newest Zenn Agent");
   });
+
+  it("tags AI trend sources, caps items per source, and uses the AI trend prompt", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cs-digest-ai-"));
+    const sourcesPath = join(dir, "sources.json");
+    const outputPath = join(dir, "feed.json");
+
+    writeFileSync(
+      sourcesPath,
+      JSON.stringify([
+        {
+          id: "zenn",
+          name: "Zenn",
+          type: "rss",
+          url: "https://example.com/zenn.xml",
+          defaultCategory: "usecase",
+          enabled: true,
+        },
+        {
+          id: "anthropic-news",
+          name: "Anthropic News",
+          type: "rss",
+          url: "https://example.com/anthropic.xml",
+          defaultCategory: "feature",
+          topic: "ai",
+          maxItems: 2,
+          enabled: true,
+        },
+      ]),
+    );
+
+    const longText =
+      "This description is long enough to avoid fetching the lead text over the network during unit tests.";
+    const zennRss = `<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title>Copilot Agent</title><link>https://zenn.dev/a</link>
+      <pubDate>Tue, 01 Dec 2026 09:00:00 GMT</pubDate><description>${longText}</description></item>
+    </channel></rss>`;
+    const anthropicRss = `<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title>Old post</title><link>https://www.anthropic.com/news/old</link>
+      <pubDate>Mon, 23 Nov 2026 00:00:00 GMT</pubDate><description>${longText}</description></item>
+      <item><title>Newest model</title><link>https://www.anthropic.com/news/newest</link>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate><description>${longText}</description></item>
+      <item><title>Middle post</title><link>https://www.anthropic.com/news/middle</link>
+      <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate><description>${longText}</description></item>
+    </channel></rss>`;
+
+    const fakeFetcher: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("anthropic.xml")) return new Response(anthropicRss, { status: 200 });
+      return new Response(zennRss, { status: 200 });
+    };
+
+    const aiPrompts: string[] = [];
+    const fakeCaller = async (prompt: string) => {
+      if (prompt.includes("生成AI業界")) aiPrompts.push(prompt);
+      return JSON.stringify({
+        titleJa: "要約",
+        category: "feature",
+        summaryBullets: ["要約テスト"],
+        tags: [],
+        event: null,
+      });
+    };
+
+    const result = await runCollector({
+      sourcesPath,
+      outputPath,
+      apiKey: "test-key",
+      fetcher: fakeFetcher,
+      caller: fakeCaller,
+      now: new Date("2026-12-01T12:00:00Z"),
+    });
+
+    const aiItems = result.items.filter((i) => i.topic === "ai");
+    const copilotItems = result.items.filter((i) => i.topic === "copilot");
+    expect(copilotItems).toHaveLength(1);
+    expect(aiItems.map((i) => i.url).sort()).toEqual([
+      "https://www.anthropic.com/news/middle",
+      "https://www.anthropic.com/news/newest",
+    ]);
+    expect(aiPrompts).toHaveLength(2);
+    expect(aiItems[0].highlightLabel).toBe("何が発表されたか");
+  });
+
+  it("batch-translates overflow English items when summary cap is exceeded", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cs-digest-tr-"));
+    const sourcesPath = join(dir, "sources.json");
+    const outputPath = join(dir, "feed.json");
+
+    writeFileSync(
+      sourcesPath,
+      JSON.stringify([
+        {
+          id: "anthropic-news",
+          name: "Anthropic News",
+          type: "rss",
+          url: "https://example.com/anthropic.xml",
+          defaultCategory: "feature",
+          topic: "ai",
+          enabled: true,
+        },
+      ]),
+    );
+
+    const rss = `<?xml version="1.0"?><rss version="2.0"><channel>
+      <item>
+        <title>First English Release</title>
+        <link>https://example.com/1</link>
+        <pubDate>Fri, 04 Dec 2026 09:00:00 GMT</pubDate>
+        <description>This is the first English article with plenty of description text so lead text fetching is skipped cleanly during tests.</description>
+      </item>
+      <item>
+        <title>Second English Article Overflow</title>
+        <link>https://example.com/2</link>
+        <pubDate>Thu, 03 Dec 2026 09:00:00 GMT</pubDate>
+        <description>This second English article exceeds maxSummariesPerTopic=1 and should be translated in a batch call cleanly.</description>
+      </item>
+    </channel></rss>`;
+
+    const fakeFetcher: typeof fetch = async () => new Response(rss, { status: 200 });
+    const fakeCaller = async (prompt: string) => {
+      if (prompt.includes("入力データ:")) {
+        const jsonPart = prompt.split("入力データ:\n")[1];
+        const inputs = JSON.parse(jsonPart) as { id: string; title: string }[];
+        return JSON.stringify(
+          inputs.map((inp) => ({
+            id: inp.id,
+            titleJa: `【翻訳】${inp.title}`,
+            bulletJa: "日本語に簡易翻訳された概要です。",
+          })),
+        );
+      }
+      return JSON.stringify({
+        titleJa: "最初の英語リリース要約",
+        category: "feature",
+        highlightLabel: "何が発表されたか",
+        summaryBullets: ["最初の記事の要約です。"],
+        tags: ["Claude"],
+        event: null,
+      });
+    };
+
+    const result = await runCollector({
+      sourcesPath,
+      outputPath,
+      apiKey: "test-key",
+      fetcher: fakeFetcher,
+      caller: fakeCaller,
+      now: new Date("2026-12-04T12:00:00Z"),
+      maxSummariesPerTopic: 1,
+    });
+
+    expect(result.items).toHaveLength(2);
+    const summarized = result.items.find((i) => i.summarized);
+    const translated = result.items.find((i) => !i.summarized);
+    expect(summarized?.titleJa).toBe("最初の英語リリース要約");
+    expect(translated?.translated).toBe(true);
+    expect(translated?.titleJa).toBe("【翻訳】Second English Article Overflow");
+    expect(translated?.summaryBullets[0]).toBe("日本語に簡易翻訳された概要です。");
+  });
 });

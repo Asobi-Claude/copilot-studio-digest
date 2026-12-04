@@ -1,4 +1,4 @@
-import type { FeedCategory } from "../types/feed";
+import type { FeedCategory, FeedTopic } from "../types/feed";
 
 export type CategoryFilter = FeedCategory | "all";
 
@@ -6,9 +6,11 @@ interface CategoryTabsProps {
   selected: CategoryFilter;
   onSelect: (category: CategoryFilter) => void;
   counts: Record<CategoryFilter, number>;
+  /** 指定するとタブ名をそのダイジェスト向けにする（未指定は汎用の名前） */
+  topic?: FeedTopic;
 }
 
-const TABS: { id: CategoryFilter; label: string }[] = [
+const COPILOT_TABS: { id: CategoryFilter; label: string }[] = [
   { id: "all", label: "すべて" },
   { id: "feature", label: "新機能" },
   { id: "usecase", label: "エージェント事例" },
@@ -16,14 +18,38 @@ const TABS: { id: CategoryFilter; label: string }[] = [
   { id: "news", label: "ニュース" },
 ];
 
+const AI_TABS: { id: CategoryFilter; label: string }[] = [
+  { id: "all", label: "すべて" },
+  { id: "feature", label: "新モデル・発表" },
+  { id: "usecase", label: "技術・研究" },
+  { id: "news", label: "ニュース" },
+  { id: "event", label: "イベント" },
+];
+
+const GENERIC_TABS: { id: CategoryFilter; label: string }[] = [
+  { id: "all", label: "すべて" },
+  { id: "feature", label: "新機能・発表" },
+  { id: "usecase", label: "事例・技術" },
+  { id: "event", label: "イベント" },
+  { id: "news", label: "ニュース" },
+];
+
+function getTabs(topic?: FeedTopic) {
+  if (topic === "copilot") return COPILOT_TABS;
+  if (topic === "ai") return AI_TABS;
+  return GENERIC_TABS;
+}
+
 export function CategoryTabs({
   selected,
   onSelect,
   counts,
+  topic,
 }: CategoryTabsProps) {
+  const tabs = getTabs(topic);
   return (
     <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2.5">
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const active = selected === tab.id;
         return (
           <button

@@ -1,3 +1,5 @@
+import type { FeedTopic } from "../types/feed.js";
+
 export interface UserLocalState {
   readIds: string[];
   bookmarkedIds: string[];
@@ -86,5 +88,29 @@ export function parseImportedBookmarksJson(json: string): string[] | null {
     return toStringArray(parsed.bookmarkedIds);
   } catch {
     return null;
+  }
+}
+
+const TOPIC_STORAGE_KEY = "copilot-studio-digest:selected-topic:v1";
+
+/** 最後に開いていたダイジェスト（Copilot Studio / AI動向）を読み込む */
+export function loadSelectedTopic(
+  storage: Pick<StorageLike, "getItem"> | undefined = getDefaultStorage(),
+): FeedTopic {
+  try {
+    return storage?.getItem(TOPIC_STORAGE_KEY) === "ai" ? "ai" : "copilot";
+  } catch {
+    return "copilot";
+  }
+}
+
+export function saveSelectedTopic(
+  topic: FeedTopic,
+  storage: Pick<StorageLike, "setItem"> | undefined = getDefaultStorage(),
+): void {
+  try {
+    storage?.setItem(TOPIC_STORAGE_KEY, topic);
+  } catch {
+    // ストレージが使えない環境では保存しない
   }
 }
