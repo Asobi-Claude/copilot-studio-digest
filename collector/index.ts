@@ -333,8 +333,10 @@ if (isDirectExecution) {
   runCollector()
     .then((data) => {
       const okCount = data.sourceStatus.filter((s) => s.ok).length;
+      const sumCount = data.items.filter((i) => i.summarized).length;
+      const trCount = data.items.filter((i) => i.translated).length;
       console.log(
-        `Collected ${data.items.length} items (${okCount}/${data.sourceStatus.length} sources ok).`,
+        `Collected ${data.items.length} items (${okCount}/${data.sourceStatus.length} sources ok, summarized=${sumCount}, translated=${trCount}).`,
       );
     })
     .catch((err) => {

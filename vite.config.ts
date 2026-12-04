@@ -16,7 +16,7 @@ export default defineConfig({
         "icons/icon-512.png",
       ],
       manifest: {
-        name: "Copilot Studio Digest",
+        name: "Copilot Studio/AI Trends Digest",
         short_name: "CS Digest",
         description:
           "Microsoft Copilot Studioの新機能・エージェント事例・勉強会を日本語要約で読める個人向けダイジェストアプリ",

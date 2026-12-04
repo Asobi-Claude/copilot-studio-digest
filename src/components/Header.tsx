@@ -46,8 +46,8 @@ export function Header({
               className="h-9 w-9 rounded-xl shadow-xs"
             />
             <div>
-              <h1 className="text-lg leading-tight font-extrabold tracking-tight text-slate-900">
-                Copilot Studio Digest
+              <h1 className="text-base leading-tight font-extrabold tracking-tight text-slate-900">
+                Copilot Studio/AI Trends Digest
               </h1>
               <div className="mt-0.5 flex items-center gap-2 text-[11px] font-medium text-slate-500">
                 {updatedLabel && <span>最終更新 {updatedLabel}</span>}

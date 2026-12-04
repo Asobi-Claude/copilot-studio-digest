@@ -126,18 +126,37 @@ function buildPrompt(item: RawItem): string {
   ].join("\n");
 }
 
+let loggedGeminiErrors = 0;
+
+function logGeminiError(context: string, err: unknown): void {
+  if (loggedGeminiErrors >= 5) return;
+  loggedGeminiErrors += 1;
+  const msg = err instanceof Error ? err.message : String(err);
+  console.warn(`[Gemini ${context}] ${msg.slice(0, 300)}`);
+}
+
 export function createDefaultGeminiCaller(apiKey: string): GeminiCaller {
   const ai = new GoogleGenAI({ apiKey });
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
   return async (prompt: string) => {
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        temperature: 0.2,
-      },
-    });
-    return response.text ?? "";
+    let lastErr: unknown;
+    for (const model of models) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json",
+            temperature: 0.2,
+          },
+        });
+        return response.text ?? "";
+      } catch (err) {
+        lastErr = err;
+        logGeminiError(`model=${model}`, err);
+      }
+    }
+    throw lastErr;
   };
 }
 
@@ -228,7 +247,8 @@ export async function summarizeItem(
       event,
       summarized: true,
     };
-  } catch {
+  } catch (err) {
+    logGeminiError("summarizeItem", err);
     return buildFallbackSummary(item);
   }
 }
@@ -301,7 +321,8 @@ export async function translateItemsBatch(
       }
     }
     return result;
-  } catch {
+  } catch (err) {
+    logGeminiError("translateItemsBatch", err);
     return result;
   }
 }
